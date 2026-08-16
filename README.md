@@ -231,9 +231,12 @@ patchright install chromium
 
 The project uses `pathlib` to determine the project directory dynamically. This keeps data paths independent of a specific user's home directory and makes the project portable between different environments.
 
-The scraper supports a local **SOCKS5 proxy** configuration. The proxy is configured in `config.py`.
+The scraper routes all browser traffic through a local **Tor SOCKS5 proxy** (`127.0.0.1:9050`), configured in `config.py`.
 
-> ⚠️ If a proxy is required, make sure the corresponding local SOCKS5 service is running **before** starting the scraper.
+> ⚠️ **Tor is required.** Make sure the Tor service is installed and running locally **before** starting the scraper — otherwise the browser launch will fail. On most Linux distributions, Tor can be started with:
+> ```bash
+> sudo systemctl start tor
+> ```
 
 ---
 
