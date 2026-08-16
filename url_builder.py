@@ -70,14 +70,19 @@ def input_category():
 
 
 def input_subtype(category):
-    if category != "Knives":
-        return None
+    if category == "Knives":
+        return select_option(
+            KNIVES,
+            "KNIFE TYPE"
+        )
 
-    return select_option(
-        KNIVES,
-        "KNIFE TYPE"
-    )
+    if category in WEAPONS:
+        return select_option(
+            WEAPONS[category],
+            "WEAPON MODEL"
+        )
 
+    return None
 
 def input_exterior():
 
