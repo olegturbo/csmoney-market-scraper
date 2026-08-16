@@ -39,23 +39,34 @@ def select_option(data, title, optional=True):
 
 def input_price():
     params = []
-    min_price = input(
-        "\nMinimum price (Press Enter to skip): "
-    )
 
-    max_price = input(
-        "Maximum price (Press Enter to skip): "
-    )
+    while True:
+        min_price = input("\nMinimum price (Press Enter to skip): ").strip()
+        if not min_price:
+            break
+        try:
+            value = float(min_price)
+            if value < 0:
+                print("Price must be a positive number!")
+                continue
+            params.append(("minPrice", min_price))
+            break
+        except ValueError:
+            print("Invalid price! Enter a number.")
 
-    if min_price:
-        params.append(
-            ("minPrice", min_price)
-        )
-
-    if max_price:
-        params.append(
-            ("maxPrice", max_price)
-        )
+    while True:
+        max_price = input("Maximum price (Press Enter to skip): ").strip()
+        if not max_price:
+            break
+        try:
+            value = float(max_price)
+            if value < 0:
+                print("Price must be a positive number!")
+                continue
+            params.append(("maxPrice", max_price))
+            break
+        except ValueError:
+            print("Invalid price! Enter a number.")
 
     return params
 
@@ -85,6 +96,7 @@ def input_subtype(category):
 
     return None
 
+
 def input_exterior():
 
     return select_option(
@@ -103,17 +115,21 @@ def input_phase():
 
 def input_fade():
 
-    fade = input(
-        "\nFade % (Press Enter to skip): "
-    )
+    while True:
+        fade = input("\nFade % (Press Enter to skip): ").strip()
+        if not fade:
+            return []
 
-    if not fade:
-        return []
-
-    return [
-        ("minFade", fade),
-        ("maxFade", fade)
-    ]
+        try:
+            value = float(fade)
+            if 0 <= value <= 100:
+                return [
+                    ("minFade", fade),
+                    ("maxFade", fade)
+                ]
+            print("Value must be between 0 and 100!")
+        except ValueError:
+            print("Invalid value! Enter a number.")
 
 
 def input_rarity():
@@ -122,21 +138,28 @@ def input_rarity():
         "RARITY"
     )
 
+
 def input_stickers():
+    options = {
+        "1": "With stickers",
+        "2": "Without filter"
+    }
 
-    print("\nSTICKERS")
-    print("1. With stickers")
-    print("2. Without filter")
+    print("\n" + "-" * 30)
+    print("STICKERS")
+    print("-" * 30)
 
-    choice = input(
-        "Select: "
-    )
+    for key, value in options.items():
+        print(f"{key}. {value}")
+
+    while True:
+        choice = input("\nSelect: ").strip()
+        if choice in options:
+            break
+        print("Invalid option!")
 
     if choice == "1":
-
-        return [
-            ("hasStickers", "true")
-        ]
+        return [("hasStickers", "true")]
 
     return []
 
@@ -186,7 +209,7 @@ def build_url():
             ("phase", phase)
         )
 
-    #Rarity
+    # Rarity
     rarity = input_rarity()
 
     if rarity:
@@ -198,7 +221,6 @@ def build_url():
     params.extend(
         input_fade()
     )
-
 
     # Stickers
     params.extend(
