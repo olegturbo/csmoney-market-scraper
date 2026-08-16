@@ -1,0 +1,22 @@
+KNIVES = {
+    "1":"Bayonet",
+    "2":"Butterfly Knife",
+    "3":"Falchion Knife",
+    "4":"Flip Knife",
+    "5":"Gut Knife",
+    "6":"Huntsman Knife",
+    "7":"Karambit",
+    "8":"M9 Bayonet",
+    "9":"Shadow Daggers",
+    "10":"Bowie Knife",
+    "11":"Ursus Knife",
+    "12":"Navaja Knife",
+    "13":"Stiletto Knife",
+    "14":"Talon Knife",
+    "15":"Classic Knife",
+    "16":"Skeleton Knife",
+    "17":"Paracord Knife",
+    "18":"Survival Knife",
+    "19":"Nomad Knife",
+    "20":"Kukri Knife"
+}
