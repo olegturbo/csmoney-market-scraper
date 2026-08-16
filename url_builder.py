@@ -7,6 +7,7 @@ from filters.knives import KNIVES
 from filters.exterior import EXTERIOR
 from filters.phases import PHASES
 from filters.weapons import WEAPONS
+from filters.rarity import RARITY
 
 
 def print_header():
@@ -115,6 +116,12 @@ def input_fade():
     ]
 
 
+def input_rarity():
+    return select_option(
+        RARITY,
+        "RARITY"
+    )
+
 def input_stickers():
 
     print("\nSTICKERS")
@@ -179,10 +186,19 @@ def build_url():
             ("phase", phase)
         )
 
+    #Rarity
+    rarity = input_rarity()
+
+    if rarity:
+        params.append(
+            ("rarity", rarity)
+        )
+
     # Fade
     params.extend(
         input_fade()
     )
+
 
     # Stickers
     params.extend(
