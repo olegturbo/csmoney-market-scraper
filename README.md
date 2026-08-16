@@ -26,21 +26,20 @@ How It Works
 The scraper follows a simple data-processing pipeline:
 
 User selects filters
-↓
+        ↓
 URL Builder
-↓
+        ↓
 CS.MONEY market page
-↓
+        ↓
 Patchright browser automation
-↓
+        ↓
 Market API response interception
-↓
+        ↓
 Raw JSONL dataset
-↓
+        ↓
 Data cleaning
-↓
+        ↓
 Clean JSONL dataset
-
 1. Filter Selection
 
 The application starts with an interactive command-line interface where the user can configure the market search.
@@ -97,17 +96,16 @@ Git
 GitHub
 Linux
 Project Structure
-
 csmoney-market-scraper/
-
+│
 ├── filters/
-│ ├── init.py
-│ ├── categories.py
-│ ├── exterior.py
-│ ├── knives.py
-│ ├── phases.py
-│ ├── rarity.py
-│ └── weapons.py
+│   ├── __init__.py
+│   ├── categories.py
+│   ├── exterior.py
+│   ├── knives.py
+│   ├── phases.py
+│   ├── rarity.py
+│   └── weapons.py
 │
 ├── .gitignore
 ├── config.py
@@ -117,7 +115,6 @@ csmoney-market-scraper/
 ├── scraper.py
 ├── url_builder.py
 └── README.md
-
 Module Responsibilities
 main.py
 
@@ -150,23 +147,14 @@ Contains predefined filter options used by the URL builder.
 
 Installation
 1. Clone the repository
-
 git clone git@github.com:olegturbo/csmoney-market-scraper.git
-
 cd csmoney-market-scraper
-
 2. Create a virtual environment
-
 python3 -m venv venv
-
 3. Activate the virtual environment
-
 source venv/bin/activate
-
 4. Install dependencies
-
 pip install -r requirements.txt
-
 Configuration
 
 The project uses pathlib to determine the project directory dynamically.
@@ -195,14 +183,12 @@ Output
 
 The scraper produces two JSONL datasets.
 
-Raw data
-
+Raw Data
 data/skins.jsonl
 
 Contains market records collected directly from intercepted API responses.
 
-Cleaned data
-
+Cleaned Data
 data/clear_skins.jsonl
 
 Contains a simplified version of the collected records with the most relevant fields extracted from the raw data.
@@ -210,30 +196,34 @@ Contains a simplified version of the collected records with the most relevant fi
 Generated data files are excluded from Git version control.
 
 Data Format
-Raw record
+Raw Record
 
 Each market item is stored as a separate JSON object containing the relevant API data.
 
-Example fields include:
+Example:
 
-id
-asset
-pricing
-Cleaned record
+{
+  "id": "...",
+  "asset": {},
+  "pricing": {}
+}
+Cleaned Record
 
 The processing stage extracts the most relevant fields from each market item:
 
-id
-asset_id
-name
-quality
-rarity
-float
-pattern
-stat_trak
-price
-discount
-collection
+{
+  "id": "...",
+  "asset_id": "...",
+  "name": "...",
+  "quality": "...",
+  "rarity": "...",
+  "float": 0.12,
+  "pattern": 123,
+  "stat_trak": false,
+  "price": 123.45,
+  "discount": 5.2,
+  "collection": "..."
+}
 Design Approach
 
 The project separates URL generation, browser automation, data collection, and data processing into independent modules.
