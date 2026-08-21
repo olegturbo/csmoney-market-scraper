@@ -3,8 +3,10 @@ import json
 
 from config import SAVE_PATH, PROXY
 
+response_count = 0
 
 def search_json(response):
+    global response_count
     url = response.url
     if "/2.0/market/sell-orders" not in url:
         return
@@ -19,7 +21,7 @@ def search_json(response):
             for item in data["items"]:
                 f.write(json.dumps(item,ensure_ascii=False)+ "\n")
         print("SAVE")
-
+        response_count +=1
     except Exception as e:
         print("ERROR", e)
 
@@ -54,7 +56,7 @@ def get_url(p, url):
         cookie_button = page.locator(
             "div.csm_9eba4913.csm_55ae45fa.csm_3fd0c435 button:last-child"
         )
-
+        
         cookie_button.click()
         print("Cookie accept")
 
@@ -62,10 +64,27 @@ def get_url(p, url):
             ".csm_d6cc96c6" # ".csm_54727cda"
         )
 
-        for i in range(10):
+        no_response = 0
+        last_response = response_count
+        while no_response < 2:
+            if "challenge" in page.url.lower():
+                print("Challenge detected. Waiting...")
+                page.wait_for_timeout(5000)
+                continue
+
             container.hover()
-            page.mouse.wheel(0,1500)
+            page.mouse.wheel(0,1800)
             page.wait_for_timeout(3000)
+
+            if response_count > last_response:
+                print("New response")
+
+                last_response = response_count
+                no_response = 0
+
+            else:
+                no_response +=1
+                print("Not response")
 
         return page, context, browser
 
