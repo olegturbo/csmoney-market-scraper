@@ -40,13 +40,20 @@ The project provides an interactive command-line interface for building market q
 - Exterior filtering
 - Doppler phase filtering
 - Fade percentage filtering
+- Rarity filtering
 - Sticker filtering
+- Context-aware questions (e.g. Doppler phase only for knives, no exterior for agents/stickers)
 - Chromium browser automation with Patchright
 - Network response interception
 - JSONL data storage
 - Raw data collection and cleaning pipeline
-- Generator-based JSONL processing
-- Local SOCKS5 proxy support
+- Generator-based JSONL processing with deduplication
+- Fresh raw dataset on every run
+- Reads the server-rendered first page and the paginated `/3.0/market/sell-orders` API
+- Stops at the real last page (`nextCursor = null`)
+- Waits for Cloudflare challenges (with a limit) instead of failing
+- Optional proxy support (e.g. Tor SOCKS5)
+- Persistent browser profile: cookies survive between runs
 - Modular project structure
 
 ---
@@ -94,6 +101,7 @@ Available filters include:
 | Knife type | Subtype, only for the Knives category |
 | Exterior | Item condition (Factory New, Field-Tested, etc.) |
 | Doppler phase | Applicable to Doppler knives |
+| Rarity | Item rarity grade |
 | Fade percentage | Applicable to Fade skins |
 | Stickers | Filter items that have stickers applied |
 
@@ -101,7 +109,7 @@ The selected options are converted into URL query parameters used to build the t
 
 ### 2. Browser Automation
 
-Patchright launches a Chromium browser and navigates to the generated CS.MONEY market URL. The scraper listens for network responses and identifies responses containing market sell-order data.
+Patchright launches a Chromium browser and navigates to the generated CS.MONEY market URL. The first 60 items are embedded in the page HTML (`<script id="__page-params">`); further pages are loaded on scroll from `/3.0/market/sell-orders` using a cursor. The scraper reads both and stops when the API returns no `nextCursor`.
 
 ### 3. Data Collection
 
@@ -152,12 +160,14 @@ csmoney-market-scraper/
 │   └── weapons.py
 │
 ├── .gitignore
+├── cli.py
 ├── config.py
-├── filtres.py
 ├── main.py
+├── models.py
+├── processing.py
 ├── requirements.txt
 ├── scraper.py
-├── url_builder.py
+├── storage.py
 └── README.md
 ```
 
@@ -167,20 +177,27 @@ csmoney-market-scraper/
 
 **`main.py`**
 Coordinates the complete application workflow:
+- Asks for the search filters
 - Builds the target market URL
-- Starts the scraper
-- Loads the collected JSONL data
-- Cleans the records
+- Runs the scraper on a fresh raw dataset
+- Cleans and deduplicates the records
 - Saves the processed dataset
 
-**`url_builder.py`**
-Provides the interactive command-line interface and builds the CS.MONEY market URL from the selected filters.
+**`cli.py`**
+`FilterPrompt` — the interactive command-line questionnaire. Returns a `SearchFilters` object and only asks the questions that make sense for the chosen category.
+
+**`models.py`**
+- `SearchFilters` — dataclass with the selected filters; `to_url()` builds the CS.MONEY market URL.
+- `SkinItem` — dataclass for a cleaned market item; `from_raw()` converts a raw API record.
 
 **`scraper.py`**
-Handles browser automation with Patchright, monitors network responses, extracts relevant market data, and stores the collected records in JSONL format.
+`MarketScraper` — launches Chromium with Patchright using a persistent profile, waits out Cloudflare challenges (with a limit), reads the server-rendered first page, then scrolls and captures sell-orders API responses until the last page. Duplicate items are skipped.
 
-**`filtres.py`**
-Handles JSONL loading, data cleaning, and saving of the processed dataset.
+**`storage.py`**
+`JsonlStorage` — reads, appends to and resets JSONL files.
+
+**`processing.py`**
+`clean_items()` — turns raw records into `SkinItem`s, skipping malformed records and duplicate IDs.
 
 **`config.py`**
 Contains the main project configuration, including the CS.MONEY base URL, project-relative data paths, and proxy configuration.
@@ -231,12 +248,27 @@ patchright install chromium
 
 The project uses `pathlib` to determine the project directory dynamically. This keeps data paths independent of a specific user's home directory and makes the project portable between different environments.
 
-The scraper routes all browser traffic through a local **Tor SOCKS5 proxy** (`127.0.0.1:9050`), configured in `config.py`.
+By default the scraper connects **directly, without a proxy**, and uses a **persistent browser profile** stored in `browser_profile/` (excluded from Git). Cookies, including Cloudflare's `cf_clearance`, are kept between runs, so a security check solved once usually isn't shown again for a while.
 
-> ⚠️ **Tor is required.** Make sure the Tor service is installed and running locally **before** starting the scraper — otherwise the browser launch will fail. On most Linux distributions, Tor can be started with:
+Some settings can be overridden with environment variables:
+
+| Variable | Default | Description |
+|---|---|---|
+| `CSM_PROXY` | *(empty — no proxy)* | Proxy server, e.g. `socks5://127.0.0.1:9050` for Tor |
+| `CSM_PROFILE_DIR` | `browser_profile/` | Folder of the persistent browser profile |
+| `CSM_HEADLESS` | `0` | Set to `1` to run Chromium headless |
+| `CSM_PAUSE` | `0` | Set to `1` to wait for Enter before closing the browser |
+
+Timeouts, scroll step and CSS selectors are constants in `config.py`.
+
+> **Using Tor (optional).** Start the Tor service and pass the proxy:
 > ```bash
 > sudo systemctl start tor
+> CSM_PROXY="socks5://127.0.0.1:9050" python main.py
 > ```
+> Tor exit IPs get Cloudflare challenges almost every time, and since the IP keeps changing, the saved `cf_clearance` cookie stops being valid.
+
+> Only one run can use the browser profile at a time. To start from a clean browser, delete the `browser_profile/` folder.
 
 ---
 
@@ -250,7 +282,7 @@ python main.py
 
 The command-line interface will guide you through the available market filters. After the filters are selected, the application generates the target market URL and starts the browser scraper.
 
-> The current implementation runs Chromium in **visible mode** (`headless=False`).
+> By default Chromium runs in **visible mode**. Use `CSM_HEADLESS=1 python main.py` to hide it.
 
 ---
 
@@ -260,7 +292,7 @@ The scraper produces two JSONL datasets:
 
 | Dataset | Path | Description |
 |---|---|---|
-| Raw data | `data/skins.jsonl` | Market records collected directly from intercepted API responses |
+| Raw data | `data/skins.jsonl` | Market records collected directly from intercepted API responses (overwritten on every run) |
 | Cleaned data | `data/clear_skins.jsonl` | Simplified records with the most relevant fields extracted |
 
 > Generated data files are excluded from Git version control.
@@ -297,9 +329,12 @@ The processing stage extracts the most relevant fields from each market item:
   "stat_trak": false,
   "price": 123.45,
   "discount": 5.2,
-  "collection": "..."
+  "collection": "...",
+  "phase": null
 }
 ```
+
+Duplicate item IDs and malformed records are skipped during cleaning.
 
 ---
 
@@ -323,8 +358,7 @@ The data-processing stage uses Python generators to process JSONL records increm
 
 - The scraper depends on the current CS.MONEY website structure and market API behavior.
 - Website changes may require updates to CSS selectors or response-handling logic.
-- The current implementation uses a locally configured SOCKS5 proxy.
-- Browser automation currently runs with `headless=False`.
+- Cloudflare Turnstile may be shown, especially through Tor. In visible mode it usually passes by itself within ~10 s; if a checkbox appears, tick it yourself in the browser window. Headless mode is typically blocked.
 - The application is designed as a local command-line scraping tool and is not currently designed as a distributed scraping system.
 
 ---
